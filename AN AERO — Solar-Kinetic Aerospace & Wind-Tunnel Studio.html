@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#EEF2F6" />
+  <title>AN AERO — Solar-Kinetic Aerospace & Wind-Tunnel Studio</title>
+
+  <!-- Google Fonts: Syne, Space Grotesk & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'Space Grotesk', 'sans-serif'],
+            sans: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =================================================================
+       1. DESIGN TOKENS — Aerospace Titanium-Ice & Stealth Carbon Dark
+       ================================================================= */
+    :root {
+      --bg: #EEF2F6;
+      --surface: rgba(255, 255, 255, 0.72);
+      --surface-solid: #FFFFFF;
+      --ink: #0C1117;
+      --muted: #526071;
+      --aero: #0066FF;
+      --turbine: #FF4D00;
+      --border: rgba(12, 17, 23, 0.12);
+      --grid-line: rgba(0, 102, 255, 0.06);
+      --shadow: 0 22px 60px rgba(12, 17, 23, 0.09);
+      --canvas-bg: rgba(226, 234, 244, 0.55);
+    }
+
+    html.dark {
+      --bg: #080B10;
+      --surface: rgba(14, 19, 27, 0.76);
+      --surface-solid: #0E131B;
+      --ink: #EEF2F6;
+      --muted: #8FA0B5;
+      --aero: #3B82F6;
+      --turbine: #FF5E1A;
+      --border: rgba(238, 242, 246, 0.12);
+      --grid-line: rgba(59, 130, 246, 0.08);
+      --shadow: 0 26px 70px rgba(0, 0, 0, 0.55);
+      --canvas-bg: rgba(5, 8, 12, 0.72);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    /* Subtle Aerospace Wind-Tunnel Grid */
+    .aero-grid {
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Frosted Titanium Glass Panels */
+    .aero-panel {
+      background: var(--surface);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .aero-border { border-color: var(--border); }
+
+    /* Kinetic Gradient Text */
+    .aero-gradient-text {
+      background: linear-gradient(115deg, var(--aero) 0%, #38bdf8 40%, var(--turbine) 85%, var(--aero) 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: aeroShift 7s linear infinite;
+    }
+    @keyframes aeroShift {
+      to { background-position: 220% center; }
+    }
+
+    /* Scroll Hairline */
+    #aero-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 1000;
+      background: linear-gradient(90deg, var(--aero), var(--turbine));
+      will-change: width;
+    }
+
+    /* SPA Page Transitions */
+    .spa-page {
+      display: none;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .spa-page.active { display: block; }
+    .spa-page.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Nav Active Tab Underline */
+    .nav-tab {
+      position: relative;
+      transition: color 0.25s ease;
+    }
+    .nav-tab::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: -5px;
+      height: 2px;
+      background: var(--aero);
+      transform: scaleX(0);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-tab.active, .nav-tab:hover { color: var(--aero); }
+    .nav-tab.active::after { transform: scaleX(1); }
+
+    /* Kinetic Split-Text Reveal */
+    .split-mask {
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: bottom;
+    }
+    .split-inner {
+      display: inline-block;
+      transform: translate3d(0, 110%, 0);
+      opacity: 0;
+      animation: splitUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes splitUp {
+      to { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+
+    /* 3D Perspective Tilt Fleet Cards */
+    .tilt-stage { perspective: 1200px; }
+    .fleet-card {
+      position: relative;
+      transform-style: preserve-3d;
+      overflow: hidden;
+      transition: transform 0.18s ease-out, border-color 0.3s ease;
+    }
+    .fleet-card:hover { border-color: var(--aero); }
+    .metal-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.28) 0%, transparent 60%);
+    }
+    .fleet-card:hover .metal-sheen { opacity: 1; }
+
+    /* Custom Aero Range Slider */
+    input[type="range"].aero-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 3px;
+      background: var(--border);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].aero-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--aero);
+      border: 2px solid var(--surface-solid);
+      box-shadow: 0 0 10px rgba(0, 102, 255, 0.45);
+      cursor: pointer;
+    }
+
+    /* Modal Transition */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-box {
+      transform: translateY(18px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-backdrop.open .modal-box {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Tactile Button Press */
+    .aero-btn {
+      transition: transform 0.18s ease, border-color 0.25s ease, background-color 0.25s ease;
+    }
+    .aero-btn:active { transform: scale(0.97); }
+  </style>
+</head>
+<body class="aero-grid selection:bg-[#0066FF]/20 selection:text-[#0066FF]">
+
+  <!-- Top Scroll Progress Bar -->
+  <div id="aero-progress"></div>
+
+  <!-- =================================================================
+       CLEAN TOP NAVIGATION BAR (No Download Button)
+       ================================================================= -->
+  <header class="sticky top-0 z-50 px-3 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <nav class="max-w-7xl mx-auto aero-panel rounded-2xl px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- AN AERO Wordmark -->
+      <button type="button" data-route="overview" class="route-link flex items-center gap-3 shrink-0 group text-left">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0066FF] to-[#FF4D00] flex items-center justify-center font-display font-extrabold text-sm text-white shadow-lg group-hover:scale-105 transition-transform">
+          AN
+        </span>
+        <div class="leading-none">
+          <div class="font-display font-bold tracking-wider text-sm sm:text-base">AN AERO</div>
+          <div class="font-mono text-[9px] uppercase tracking-[0.22em] opacity-60 hidden sm:block">Solar-Kinetic Wind Tunnel</div>
+        </div>
+      </button>
+
+      <!-- Desktop 5-Page SPA Router Tabs -->
+      <div class="hidden lg:flex items-center gap-7 font-mono text-[11px] uppercase tracking-[0.18em]" style="color: var(--muted);">
+        <button type="button" data-route="overview" class="nav-tab route-link active">Overview</button>
+        <button type="button" data-route="aerodynamics" class="nav-tab route-link">Aerodynamics</button>
+        <button type="button" data-route="fleet" class="nav-tab route-link">Fleet</button>
+        <button type="button" data-route="telemetry" class="nav-tab route-link">Telemetry</button>
+        <button type="button" data-route="hangar" class="nav-tab route-link">Hangar</button>
+      </div>
+
+      <!-- Right Controls: Stealth Carbon Dark Toggle & Mobile Menu -->
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" type="button" class="aero-btn px-3.5 py-1.5 rounded-lg border aero-border font-mono text-[10px] font-semibold uppercase tracking-widest hover:border-[var(--aero)]">
+          <span id="theme-label">Stealth Carbon</span>
+        </button>
+        <button id="mobile-menu-btn" type="button" aria-label="Open menu" class="lg:hidden p-2 rounded-lg border aero-border hover:border-[var(--aero)]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Responsive Drawer -->
+    <div id="mobile-drawer" class="hidden lg:hidden max-w-7xl mx-auto mt-2 aero-panel rounded-2xl p-4">
+      <div class="grid grid-cols-1 gap-1.5 font-mono text-xs uppercase tracking-widest">
+        <button type="button" data-route="overview" class="route-link py-2.5 px-4 rounded-xl text-left hover:bg-[var(--aero)]/10">01 · Overview</button>
+        <button type="button" data-route="aerodynamics" class="route-link py-2.5 px-4 rounded-xl text-left hover:bg-[var(--aero)]/10">02 · Aerodynamics</button>
+        <button type="button" data-route="fleet" class="route-link py-2.5 px-4 rounded-xl text-left hover:bg-[var(--aero)]/10">03 · Fleet</button>
+        <button type="button" data-route="telemetry" class="route-link py-2.5 px-4 rounded-xl text-left hover:bg-[var(--aero)]/10">04 · Telemetry</button>
+        <button type="button" data-route="hangar" class="route-link py-2.5 px-4 rounded-xl text-left hover:bg-[var(--aero)]/10">05 · Hangar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10">
+
+    <!-- =================================================================
+         PAGE 1: OVERVIEW — 3D Wind-Tunnel & Aero-Foil Rig
+         ================================================================= -->
+    <section id="page-overview" class="spa-page active visible min-h-[calc(100dvh-5rem)] px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <!-- Hero Typography & Controls -->
+          <div class="lg:col-span-5 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border aero-border font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--aero)]">
+              <span class="w-2 h-2 rounded-full bg-[var(--turbine)] animate-pulse"></span>
+              <span>AN AERO // Wind-Tunnel Gen-IV</span>
+            </div>
+
+            <h1 class="font-display font-extrabold tracking-tight leading-[0.98]" style="font-size: clamp(2.5rem, 5.8vw, 4.8rem);">
+              <span class="split-mask"><span class="split-inner" style="animation-delay:0.06s;">Hypersonic</span></span><br />
+              <span class="split-mask"><span class="split-inner aero-gradient-text" style="animation-delay:0.16s;">Titanium</span></span>
+              <span class="split-mask"><span class="split-inner" style="animation-delay:0.24s;">Flow</span></span>
+            </h1>
+
+            <p class="text-sm sm:text-base leading-relaxed max-w-lg" style="color: var(--muted);">
+              Engineered for continuous 120fps-feeling spatial precision. Drag or touch the <strong>3D Delta-Wing Wind-Tunnel</strong> freely—velocity momentum blends smoothly back into auto-rotation without ever pausing.
+            </p>
+
+            <!-- Live Mach Speed Controller -->
+            <div class="aero-panel rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between font-mono text-xs">
+                <span class="uppercase tracking-widest" style="color: var(--muted);">Tunnel Airspeed</span>
+                <span id="mach-readout" class="font-bold text-[var(--turbine)]">MACH 2.4</span>
+              </div>
+              <input id="mach-slider" type="range" min="0.6" max="5.0" step="0.1" value="2.4" class="aero-range w-full" />
+              <div class="flex justify-between font-mono text-[10px] opacity-60">
+                <span>SUBSONIC 0.6</span>
+                <span>SUPERSONIC</span>
+                <span>HYPERSONIC 5.0</span>
+              </div>
+            </div>
+
+            <!-- Action CTAs -->
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button type="button" data-route="aerodynamics" class="route-link aero-btn px-7 py-3.5 rounded-xl bg-[var(--aero)] text-white font-mono text-xs font-bold uppercase tracking-widest shadow-lg shadow-blue-500/25">
+                Inspect 3D Turbine
+              </button>
+              <button type="button" data-route="hangar" class="route-link aero-btn px-7 py-3.5 rounded-xl border aero-border aero-panel font-mono text-xs font-semibold uppercase tracking-widest hover:border-[var(--turbine)]">
+                Open Hangar
+              </button>
+            </div>
+          </div>
+
+          <!-- Real-Time 3D Wind-Tunnel & Delta-Wing Canvas -->
+          <div class="lg:col-span-7">
+            <div class="aero-panel rounded-3xl p-3 sm:p-4">
+              <div class="flex items-center justify-between px-3 py-2 border-b aero-border font-mono text-[10px] uppercase tracking-widest mb-3">
+                <span class="text-[var(--aero)] font-semibold">AN-DELTA // LIVE 3D AIRFLOW</span>
+                <span id="wt-fps" class="text-[var(--turbine)] font-semibold">60 FPS</span>
+              </div>
+              <div id="wt-box" class="relative w-full h-[320px] sm:h-[430px] rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing" style="background: var(--canvas-bg); touch-action: pan-y;">
+                <canvas id="windtunnel-canvas" class="w-full h-full block"></canvas>
+                <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex justify-between font-mono text-[10px] uppercase tracking-widest opacity-75">
+                  <span>Drag / Touch to Orbit</span>
+                  <span id="wt-angles">YAW 000° · PITCH 000°</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Performance Strip -->
+        <div class="mt-12 aero-panel rounded-3xl p-6 sm:p-8 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+          <div>
+            <div class="font-display font-extrabold text-3xl sm:text-4xl text-[var(--aero)]">M 4.8</div>
+            <div class="font-mono text-[10px] uppercase tracking-widest mt-1" style="color: var(--muted);">Peak Velocity</div>
+          </div>
+          <div>
+            <div class="font-display font-extrabold text-3xl sm:text-4xl text-[var(--turbine)]">0.14</div>
+            <div class="font-mono text-[10px] uppercase tracking-widest mt-1" style="color: var(--muted);">Drag Coefficient</div>
+          </div>
+          <div>
+            <div class="font-display font-extrabold text-3xl sm:text-4xl">62k</div>
+            <div class="font-mono text-[10px] uppercase tracking-widest mt-1" style="color: var(--muted);">Ceiling (ft)</div>
+          </div>
+          <div>
+            <div class="font-display font-extrabold text-3xl sm:text-4xl aero-gradient-text">AN</div>
+            <div class="font-mono text-[10px] uppercase tracking-widest mt-1" style="color: var(--muted);">Zero-Freeze 3D</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 2: AERODYNAMICS — Interactive 3D Turbine Engine Viewer
+         ================================================================= -->
+    <section id="page-aerodynamics" class="spa-page min-h-[calc(100dvh-5rem)] px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto space-y-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--aero)] font-semibold">02 · Propulsion Core</div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl mt-1">3D Turbine Engine Viewer</h2>
+          </div>
+          <p class="text-sm max-w-md" style="color: var(--muted);">
+            Real-time multi-stage compressor blades and glowing afterburner core. Drag to rotate and separate stages along the Z-axis.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 aero-panel rounded-3xl p-3 sm:p-4">
+            <div id="turbine-box" class="relative w-full h-[340px] sm:h-[440px] rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing" style="background: var(--canvas-bg); touch-action: pan-y;">
+              <canvas id="turbine-canvas" class="w-full h-full block"></canvas>
+              <div class="pointer-events-none absolute top-3 left-4 font-mono text-[10px] uppercase tracking-widest text-[var(--turbine)]">
+                AN-X9 AFTERBURNER CORE // ACTIVE
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 aero-panel rounded-3xl p-6 space-y-6">
+            <div>
+              <div class="flex justify-between font-mono text-xs mb-2">
+                <span style="color: var(--muted);">Exploded Z-Separation</span>
+                <span id="explode-val" class="text-[var(--aero)] font-bold">42%</span>
+              </div>
+              <input id="explode-slider" type="range" min="0" max="100" step="1" value="42" class="aero-range w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-mono text-xs mb-2">
+                <span style="color: var(--muted);">Turbine RPM</span>
+                <span id="rpm-val" class="text-[var(--turbine)] font-bold">14,200</span>
+              </div>
+              <input id="rpm-slider" type="range" min="20" max="200" step="5" value="100" class="aero-range w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-mono text-xs mb-2">
+                <span style="color: var(--muted);">Afterburner Core Glow</span>
+                <span id="burn-val" class="text-[var(--turbine)] font-bold">85%</span>
+              </div>
+              <input id="burn-slider" type="range" min="10" max="100" step="5" value="85" class="aero-range w-full" />
+            </div>
+
+            <div class="pt-4 border-t aero-border space-y-2 font-mono text-[11px]">
+              <div class="flex justify-between"><span style="color: var(--muted);">Stages</span><span class="font-semibold">5 Titanium Rings</span></div>
+              <div class="flex justify-between"><span style="color: var(--muted);">Peak Thrust</span><span class="font-semibold text-[var(--aero)]">210 kN</span></div>
+              <div class="flex justify-between"><span style="color: var(--muted);">Core Temp</span><span class="font-semibold text-[var(--turbine)]">1,680 °C</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 3: FLEET — 3D Tilt Titanium Cards & Inspection Modal
+         ================================================================= -->
+    <section id="page-fleet" class="spa-page min-h-[calc(100dvh-5rem)] px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--turbine)] font-semibold">03 · Conceptual Hyper-Crafts</div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl mt-1">The AN Fleet</h2>
+          </div>
+
+          <div class="flex flex-wrap gap-2 font-mono text-[11px] uppercase tracking-wider">
+            <button type="button" data-filter="all" class="fleet-filter px-4 py-2 rounded-full bg-[var(--aero)] text-white font-semibold">All</button>
+            <button type="button" data-filter="interceptor" class="fleet-filter px-4 py-2 rounded-full border aero-border hover:border-[var(--aero)]">Interceptor</button>
+            <button type="button" data-filter="orbital" class="fleet-filter px-4 py-2 rounded-full border aero-border hover:border-[var(--aero)]">Orbital</button>
+            <button type="button" data-filter="drone" class="fleet-filter px-4 py-2 rounded-full border aero-border hover:border-[var(--aero)]">Autonomous</button>
+          </div>
+        </div>
+
+        <div id="fleet-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 tilt-stage"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 4: TELEMETRY — Live Radar Sweep & Artificial Horizon
+         ================================================================= -->
+    <section id="page-telemetry" class="spa-page min-h-[calc(100dvh-5rem)] px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto space-y-8">
+        <div>
+          <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--aero)] font-semibold">04 · Flight Deck HUD</div>
+          <h2 class="font-display font-extrabold text-3xl sm:text-5xl mt-1">Live Telemetry &amp; G-Force</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Animated Radar Sweep Canvas -->
+          <div class="lg:col-span-5 aero-panel rounded-3xl p-5 flex flex-col items-center">
+            <div class="w-full flex justify-between font-mono text-[10px] uppercase tracking-widest mb-3">
+              <span class="text-[var(--aero)] font-semibold">Sector Radar</span>
+              <span class="text-[var(--turbine)]">4 Targets</span>
+            </div>
+            <canvas id="radar-canvas" class="w-64 h-64 sm:w-72 sm:h-72 rounded-full border aero-border block" style="background: var(--canvas-bg);"></canvas>
+          </div>
+
+          <!-- Interactive Artificial Horizon (Pitch/Roll Sphere) -->
+          <div class="lg:col-span-7 aero-panel rounded-3xl p-6 space-y-6">
+            <div class="flex justify-between font-mono text-[10px] uppercase tracking-widest">
+              <span class="text-[var(--aero)] font-semibold">Artificial Horizon · Attitude</span>
+              <span id="gforce-readout" class="text-[var(--turbine)] font-bold">1.0 G</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+              <div class="relative w-52 h-52 mx-auto rounded-full border-2 border-[var(--aero)] overflow-hidden shadow-inner" style="background: #0c1117;">
+                <div id="horizon-ball" class="absolute -inset-12 transition-transform duration-150" style="background: linear-gradient(to bottom, #0066FF 50%, #3d2c20 50%);">
+                  <div class="absolute left-0 right-0 top-1/2 h-[2px] bg-white"></div>
+                </div>
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div class="w-16 h-[2px] bg-[var(--turbine)]"></div>
+                  <div class="w-2.5 h-2.5 rounded-full border-2 border-[var(--turbine)] absolute"></div>
+                </div>
+              </div>
+
+              <div class="space-y-4 font-mono text-xs">
+                <div>
+                  <div class="flex justify-between mb-1"><span style="color: var(--muted);">Pitch</span><span id="pitch-val">0°</span></div>
+                  <input id="pitch-slider" type="range" min="-35" max="35" step="1" value="0" class="aero-range w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span style="color: var(--muted);">Roll</span><span id="roll-val">0°</span></div>
+                  <input id="roll-slider" type="range" min="-45" max="45" step="1" value="0" class="aero-range w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span style="color: var(--muted);">Altitude</span><span id="alt-val">38,000 ft</span></div>
+                  <input id="alt-slider" type="range" min="1000" max="62000" step="500" value="38000" class="aero-range w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span style="color: var(--muted);">Thrust</span><span id="thrust-val" class="text-[var(--turbine)]">78%</span></div>
+                  <input id="thrust-slider" type="range" min="10" max="100" step="1" value="78" class="aero-range w-full" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         PAGE 5: HANGAR — Interactive Craft Customizer
+         ================================================================= -->
+    <section id="page-hangar" class="spa-page min-h-[calc(100dvh-5rem)] px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto">
+        <div class="mb-8">
+          <div class="font-mono text-xs uppercase tracking-[0.22em] text-[var(--turbine)] font-semibold">05 · Custom Assembly</div>
+          <h2 class="font-display font-extrabold text-3xl sm:text-5xl mt-1">AN Hangar Bay</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Live Craft Silhouette Preview -->
+          <div class="lg:col-span-7 aero-panel rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-center min-h-[340px]">
+            <svg id="hangar-svg" viewBox="0 0 400 220" class="w-full max-w-lg h-auto drop-shadow-xl transition-all duration-500">
+              <!-- Wings -->
+              <polygon id="svg-wing" points="200,32 340,170 200,145 60,170" fill="#0066FF" opacity="0.88" class="transition-all duration-500" />
+              <!-- Fuselage -->
+              <polygon id="svg-body" points="200,14 224,105 212,195 188,195 176,105" fill="#0C1117" class="transition-all duration-500" />
+              <!-- Cockpit Glass -->
+              <ellipse cx="200" cy="72" rx="9" ry="22" fill="#38bdf8" opacity="0.85" />
+              <!-- Afterburner Plume -->
+              <polygon id="svg-flame" points="190,195 210,195 200,218" fill="#FF4D00" class="animate-pulse" />
+            </svg>
+
+            <div class="w-full mt-8 pt-6 border-t aero-border grid grid-cols-3 gap-4 text-center font-mono">
+              <div>
+                <div id="spec-speed" class="text-lg sm:text-xl font-bold text-[var(--aero)]">Mach 2.8</div>
+                <div class="text-[10px] uppercase opacity-65">Top Speed</div>
+              </div>
+              <div>
+                <div id="spec-range" class="text-lg sm:text-xl font-bold">4,200 nm</div>
+                <div class="text-[10px] uppercase opacity-65">Range</div>
+              </div>
+              <div>
+                <div id="spec-weight" class="text-lg sm:text-xl font-bold text-[var(--turbine)]">14.2 t</div>
+                <div class="text-[10px] uppercase opacity-65">Dry Mass</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customizer Controls -->
+          <div class="lg:col-span-5 aero-panel rounded-3xl p-6 space-y-6">
+            <div>
+              <h3 class="font-mono text-xs uppercase tracking-widest text-[var(--aero)] mb-3">01 · Livery Accent</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-livery="#0066FF" class="livery-btn p-3 rounded-xl border border-[var(--aero)] bg-[var(--aero)]/15 text-xs font-semibold">Aero Blue</button>
+                <button type="button" data-livery="#FF4D00" class="livery-btn p-3 rounded-xl border aero-border text-xs font-semibold">Turbine Orange</button>
+                <button type="button" data-livery="#0EA5E9" class="livery-btn p-3 rounded-xl border aero-border text-xs font-semibold">Hyper Ice</button>
+                <button type="button" data-livery="#10B981" class="livery-btn p-3 rounded-xl border aero-border text-xs font-semibold">Mach Emerald</button>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-mono text-xs uppercase tracking-widest text-[var(--aero)] mb-3">02 · Wing Sweep Profile</h3>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-wing="delta" class="wing-btn p-2.5 rounded-xl border border-[var(--aero)] bg-[var(--aero)]/15 text-xs font-semibold">Delta</button>
+                <button type="button" data-wing="swept" class="wing-btn p-2.5 rounded-xl border aero-border text-xs font-semibold">Swept</button>
+                <button type="button" data-wing="forward" class="wing-btn p-2.5 rounded-xl border aero-border text-xs font-semibold">Forward</button>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-mono text-xs uppercase tracking-widest text-[var(--aero)] mb-3">03 · Propulsion Mode</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-prop="turbojet" class="prop-btn p-3 rounded-xl border border-[var(--aero)] bg-[var(--aero)]/15 text-xs font-semibold">AN Turbojet</button>
+                <button type="button" data-prop="scramjet" class="prop-btn p-3 rounded-xl border aero-border text-xs font-semibold">Hyper Scramjet</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 border-t aero-border mt-14 px-4 sm:px-6 lg:px-8 py-10 text-center">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs uppercase tracking-widest" style="color: var(--muted);">
+      <div class="font-display font-extrabold text-base tracking-normal" style="color: var(--ink);">AN <span class="text-[var(--aero)]">AERO</span></div>
+      <div>Solar-Kinetic Wind-Tunnel Studio • GitHub Pages</div>
+      <div>© 2026 AN AERO</div>
+    </div>
+  </footer>
+
+  <!-- Fleet Inspection Modal -->
+  <div id="fleet-modal" class="modal-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="modal-box aero-panel rounded-3xl max-w-lg w-full p-7 sm:p-8 relative">
+      <button id="fleet-modal-close" type="button" class="absolute top-5 right-5 px-3 py-1 rounded-lg border aero-border font-mono text-[10px] uppercase">Close</button>
+      <div id="fm-tag" class="font-mono text-[10px] uppercase tracking-widest text-[var(--turbine)] font-semibold"></div>
+      <h3 id="fm-title" class="font-display font-extrabold text-2xl sm:text-3xl mt-2 mb-3"></h3>
+      <p id="fm-desc" class="text-sm leading-relaxed mb-6" style="color: var(--muted);"></p>
+      <div class="p-4 rounded-2xl border aero-border font-mono text-xs flex justify-between">
+        <span>PROPULSION</span>
+        <span id="fm-spec" class="text-[var(--aero)] font-bold"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       CONTINUOUS NON-BLOCKING 120FPS-FEELING 3D MOMENTUM ENGINE
+       ================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+         1. THEME TOGGLE (Titanium-Ice Light <-> Stealth Carbon Dark)
+         --------------------------------------------------------------- */
+      const htmlEl = document.documentElement;
+      const themeLabel = document.getElementById('theme-label');
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const isDark = htmlEl.classList.toggle('dark');
+        themeLabel.textContent = isDark ? 'Titanium Ice' : 'Stealth Carbon';
+      });
+
+      /* ---------------------------------------------------------------
+         2. 5-PAGE SEAMLESS ANIMATED SPA ROUTER
+         --------------------------------------------------------------- */
+      const pages = document.querySelectorAll('.spa-page');
+      const navTabs = document.querySelectorAll('.nav-tab');
+      const mobileDrawer = document.getElementById('mobile-drawer');
+
+      function navigate(route) {
+        pages.forEach(p => {
+          if (p.id === `page-${route}`) {
+            p.classList.add('active');
+            requestAnimationFrame(() => p.classList.add('visible'));
+          } else {
+            p.classList.remove('visible');
+            setTimeout(() => { if (!p.classList.contains('visible')) p.classList.remove('active'); }, 280);
+          }
+        });
+        navTabs.forEach(t => t.classList.toggle('active', t.dataset.route === route));
+        mobileDrawer.classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        // Ensure canvases resize smoothly on route reveal
+        setTimeout(() => { resizeWT(); resizeTurbine(); resizeRadar(); }, 60);
+      }
+
+      document.querySelectorAll('.route-link').forEach(el => {
+        el.addEventListener('click', () => navigate(el.dataset.route));
+      });
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        mobileDrawer.classList.toggle('hidden');
+      });
+
+      const progressBar = document.getElementById('aero-progress');
+      window.addEventListener('scroll', () => {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        progressBar.style.width = `${(window.scrollY / max) * 100}%`;
+      }, { passive: true });
+
+      /* ---------------------------------------------------------------
+         3. 3D WIND-TUNNEL & DELTA-WING CANVAS (Continuous Momentum)
+         --------------------------------------------------------------- */
+      const wtBox = document.getElementById('wt-box');
+      const wtCanvas = document.getElementById('windtunnel-canvas');
+      const wtCtx = wtCanvas.getContext('2d');
+      let wtw = 0, wth = 0;
+      let wtRotX = 0.35, wtRotY = -0.35, wtVelX = 0, wtVelY = 0;
+      let wtDrag = false, wtLastX = 0, wtLastY = 0;
+      let machSpeed = 2.4;
+
+      function resizeWT() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        wtw = wtBox.clientWidth || 600;
+        wth = wtBox.clientHeight || 380;
+        wtCanvas.width = wtw * dpr;
+        wtCanvas.height = wth * dpr;
+        wtCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeWT();
+      window.addEventListener('resize', resizeWT, { passive: true });
+
+      wtBox.addEventListener('pointerdown', (e) => { wtDrag = true; wtLastX = e.clientX; wtLastY = e.clientY; }, { passive: true });
+      window.addEventListener('pointerup', () => { wtDrag = false; }, { passive: true });
+      window.addEventListener('pointermove', (e) => {
+        if (!wtDrag) return;
+        wtVelY += (e.clientX - wtLastX) * 0.0022;
+        wtVelX += (e.clientY - wtLastY) * 0.0022;
+        wtLastX = e.clientX; wtLastY = e.clientY;
+      }, { passive: true });
+
+      document.getElementById('mach-slider').addEventListener('input', (e) => {
+        machSpeed = parseFloat(e.target.value);
+        document.getElementById('mach-readout').textContent = `MACH ${machSpeed.toFixed(1)}`;
+      });
+
+      // Flowing 3D aerodynamic streamlines
+      const streams = Array.from({ length: 42 }, () => ({
+        x: (Math.random() - 0.5) * 3.4,
+        y: (Math.random() - 0.5) * 1.4,
+        z: (Math.random() - 0.5) * 2.2,
+        len: 0.25 + Math.random() * 0.45
+      }));
+
+      // 3D wireframe delta-wing silhouette vertices
+      const wingVerts = [
+        [0, -0.05, 1.35],   // Nose
+        [1.15, 0.02, -0.75], // Right wingtip
+        [0.24, 0.05, -0.95], // Right tail
+        [0, -0.18, -0.7],   // Spine tail
+        [-0.24, 0.05, -0.95],// Left tail
+        [-1.15, 0.02, -0.75],// Left wingtip
+        [0, 0.28, 0.15]     // Canopy peak
+      ];
+      const wingEdges = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,6],[6,3],[6,1],[6,5]];
+
+      function proj(x, y, z, rx, ry, cx, cy, scale) {
+        const cosy = Math.cos(ry), siny = Math.sin(ry);
+        const x1 = x * cosy - z * siny;
+        const z1 = x * siny + z * cosy;
+        const cosx = Math.cos(rx), sinx = Math.sin(rx);
+        const y2 = y * cosx - z1 * sinx;
+        const z2 = y * sinx + z1 * cosx;
+        const p = 3.6 / (3.6 + z2 + 1.2);
+        return { px: cx + x1 * scale * p, py: cy + y2 * scale * p, depth: p };
+      }
+
+      /* ---------------------------------------------------------------
+         4. 3D TURBINE ENGINE VIEWER CANVAS (Continuous Momentum)
+         --------------------------------------------------------------- */
+      const tBox = document.getElementById('turbine-box');
+      const tCanvas = document.getElementById('turbine-canvas');
+      const tCtx = tCanvas.getContext('2d');
+      let tw = 0, th = 0;
+      let tRotX = 0.22, tRotY = 0.55, tVelX = 0, tVelY = 0;
+      let tDrag = false, tLastX = 0, tLastY = 0;
+      let explodePct = 0.42, rpmMult = 1.0, burnGlow = 0.85;
+
+      function resizeTurbine() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        tw = tBox.clientWidth || 600;
+        th = tBox.clientHeight || 380;
+        tCanvas.width = tw * dpr;
+        tCanvas.height = th * dpr;
+        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeTurbine();
+      window.addEventListener('resize', resizeTurbine, { passive: true });
+
+      tBox.addEventListener('pointerdown', (e) => { tDrag = true; tLastX = e.clientX; tLastY = e.clientY; }, { passive: true });
+      window.addEventListener('pointerup', () => { tDrag = false; }, { passive: true });
+      window.addEventListener('pointermove', (e) => {
+        if (!tDrag) return;
+        tVelY += (e.clientX - tLastX) * 0.0022;
+        tVelX += (e.clientY - tLastY) * 0.0022;
+        tLastX = e.clientX; tLastY = e.clientY;
+      }, { passive: true });
+
+      document.getElementById('explode-slider').addEventListener('input', (e) => {
+        explodePct = Number(e.target.value) / 100;
+        document.getElementById('explode-val').textContent = `${e.target.value}%`;
+      });
+      document.getElementById('rpm-slider').addEventListener('input', (e) => {
+        rpmMult = Number(e.target.value) / 100;
+        document.getElementById('rpm-val').textContent = Math.round(14200 * rpmMult).toLocaleString();
+      });
+      document.getElementById('burn-slider').addEventListener('input', (e) => {
+        burnGlow = Number(e.target.value) / 100;
+        document.getElementById('burn-val').textContent = `${e.target.value}%`;
+      });
+
+      /* ---------------------------------------------------------------
+         5. FLEET CARDS + FILTER + MODAL
+         --------------------------------------------------------------- */
+      const fleetData = [
+        { cat: 'interceptor', tag: 'INTERCEPTOR // AN-01', title: 'Valkyrie Mach-X', desc: 'Variable-sweep delta interceptor built with sintered titanium honeycomb and twin scramjet cores.', spec: 'Mach 4.8 · Twin Scramjet' },
+        { cat: 'orbital', tag: 'ORBITAL // AN-02', title: 'Stratosphere Sovereign', desc: 'Sub-orbital passenger glider delivering 45-minute transcontinental flights at 62,000 ft.', spec: 'Mach 3.9 · Ion Hybrid' },
+        { cat: 'drone', tag: 'AUTONOMOUS // AN-03', title: 'Aether Recon', desc: 'Silent carbon-composite UAV powered by high-altitude solar wing skins and vectored thrust.', spec: 'Mach 1.4 · Solar Electric' },
+        { cat: 'interceptor', tag: 'INTERCEPTOR // AN-04', title: 'Nova Dart', desc: 'Needle-nose hypersonic testbed engineered for thermal barrier research and wind-tunnel telemetry.', spec: 'Mach 5.0 · Plasma Jet' },
+        { cat: 'orbital', tag: 'ORBITAL // AN-05', title: 'Apex Shuttle', desc: 'Reusable lifting-body craft with ceramic thermal shielding and autonomous landing radar.', spec: 'Mach 4.5 · Tri-Mode' },
+        { cat: 'drone', tag: 'AUTONOMOUS // AN-06', title: 'Pulse Wing', desc: 'Compact urban-edge scout featuring instant vertical takeoff and low-acoustic shrouded rotors.', spec: 'Mach 0.9 · Vectored Fan' }
+      ];
+      const fGrid = document.getElementById('fleet-grid');
+      const fModal = document.getElementById('fleet-modal');
+
+      function renderFleet(filter) {
+        fGrid.innerHTML = '';
+        fleetData.filter(d => filter === 'all' || d.cat === filter).forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'fleet-card aero-panel rounded-3xl p-7 cursor-pointer';
+          card.innerHTML = `
+            <div class="metal-sheen"></div>
+            <div class="font-mono text-[10px] uppercase tracking-widest text-[var(--aero)] font-semibold mb-4">${item.tag}</div>
+            <div class="h-32 rounded-2xl border aero-border flex items-center justify-center mb-5" style="background: var(--canvas-bg);">
+              <span class="font-display font-extrabold text-3xl aero-gradient-text">AN</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">${item.title}</h3>
+            <p class="text-xs leading-relaxed mb-5" style="color: var(--muted);">${item.desc}</p>
+            <div class="font-mono text-[11px] text-[var(--turbine)] font-semibold">Inspect Craft →</div>
+          `;
+          card.addEventListener('mousemove', (e) => {
+            const r = card.getBoundingClientRect();
+            const x = e.clientX - r.left, y = e.clientY - r.top;
+            const ry = ((x - r.width / 2) / (r.width / 2)) * 9;
+            const rx = -((y - r.height / 2) / (r.height / 2)) * 9;
+            card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+            card.style.setProperty('--mx', `${(x / r.width) * 100}%`);
+            card.style.setProperty('--my', `${(y / r.height) * 100}%`);
+          });
+          card.addEventListener('mouseleave', () => { card.style.transform = 'rotateX(0) rotateY(0)'; });
+          card.addEventListener('click', () => {
+            document.getElementById('fm-tag').textContent = item.tag;
+            document.getElementById('fm-title').textContent = item.title;
+            document.getElementById('fm-desc').textContent = item.desc;
+            document.getElementById('fm-spec').textContent = item.spec;
+            fModal.classList.add('open');
+          });
+          fGrid.appendChild(card);
+        });
+      }
+      renderFleet('all');
+
+      document.querySelectorAll('.fleet-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.fleet-filter').forEach(b => {
+            b.className = 'fleet-filter px-4 py-2 rounded-full border aero-border hover:border-[var(--aero)]';
+          });
+          btn.className = 'fleet-filter px-4 py-2 rounded-full bg-[var(--aero)] text-white font-semibold';
+          renderFleet(btn.dataset.filter);
+        });
+      });
+      document.getElementById('fleet-modal-close').addEventListener('click', () => fModal.classList.remove('open'));
+      fModal.addEventListener('click', (e) => { if (e.target === fModal) fModal.classList.remove('open'); });
+
+      /* ---------------------------------------------------------------
+         6. TELEMETRY RADAR & ARTIFICIAL HORIZON
+         --------------------------------------------------------------- */
+      const rCanvas = document.getElementById('radar-canvas');
+      const rCtx = rCanvas.getContext('2d');
+      let rw = 280, rh = 280;
+      function resizeRadar() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        rw = rCanvas.clientWidth || 280;
+        rh = rCanvas.clientHeight || 280;
+        rCanvas.width = rw * dpr;
+        rCanvas.height = rh * dpr;
+        rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeRadar();
+      window.addEventListener('resize', resizeRadar, { passive: true });
+
+      const horizonBall = document.getElementById('horizon-ball');
+      let pitch = 0, roll = 0;
+      function updateHorizon() {
+        horizonBall.style.transform = `rotate(${roll}deg) translateY(${pitch * 1.4}px)`;
+        const gForce = (1 + Math.abs(pitch) * 0.04 + Math.abs(roll) * 0.03).toFixed(1);
+        document.getElementById('gforce-readout').textContent = `${gForce} G`;
+      }
+      document.getElementById('pitch-slider').addEventListener('input', (e) => {
+        pitch = Number(e.target.value);
+        document.getElementById('pitch-val').textContent = `${pitch}°`;
+        updateHorizon();
+      });
+      document.getElementById('roll-slider').addEventListener('input', (e) => {
+        roll = Number(e.target.value);
+        document.getElementById('roll-val').textContent = `${roll}°`;
+        updateHorizon();
+      });
+      document.getElementById('alt-slider').addEventListener('input', (e) => {
+        document.getElementById('alt-val').textContent = `${Number(e.target.value).toLocaleString()} ft`;
+      });
+      document.getElementById('thrust-slider').addEventListener('input', (e) => {
+        document.getElementById('thrust-val').textContent = `${e.target.value}%`;
+      });
+
+      /* ---------------------------------------------------------------
+         7. HANGAR BAY CUSTOMIZER
+         --------------------------------------------------------------- */
+      const wingShapes = {
+        delta: '200,32 340,170 200,145 60,170',
+        swept: '200,56 355,152 335,172 200,118 65,172 45,152',
+        forward: '200,98 335,68 320,92 200,148 80,92 65,68'
+      };
+      document.querySelectorAll('.livery-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.livery-btn').forEach(b => b.className = 'livery-btn p-3 rounded-xl border aero-border text-xs font-semibold');
+          btn.className = 'livery-btn p-3 rounded-xl border border-[var(--aero)] bg-[var(--aero)]/15 text-xs font-semibold';
+          document.getElementById('svg-wing').setAttribute('fill', btn.dataset.livery);
+        });
+      });
+      document.querySelectorAll('.wing-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.wing-btn').forEach(b => b.className = 'wing-btn p-2.5 rounded-xl border aero-border text-xs font-semibold');
+          btn.className = 'wing-btn p-2.5 rounded-xl border border-[var(--aero)] bg-[var(--aero)]/15 text-xs font-semibold';
+          document.getElementById('svg-wing').setAttribute('points', wingShapes[btn.dataset.wing]);
+          document.getElementById('spec-range').textContent = btn.dataset.wing === 'delta' ? '4,200 nm' : btn.dataset.wing === 'swept' ? '4,950 nm' : '3,800 nm';
+        });
+      });
+      document.querySelectorAll('.prop-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.prop-btn').forEach(b => b.className = 'prop-btn p-3 rounded-xl border aero-border text-xs font-semibold');
+          btn.className = 'prop-btn p-3 rounded-xl border border-[var(--aero)] bg-[var(--aero)]/15 text-xs font-semibold';
+          const isScram = btn.dataset.prop === 'scramjet';
+          document.getElementById('spec-speed').textContent = isScram ? 'Mach 4.8' : 'Mach 2.8';
+          document.getElementById('spec-weight').textContent = isScram ? '16.5 t' : '14.2 t';
+          document.getElementById('svg-flame').setAttribute('fill', isScram ? '#0066FF' : '#FF4D00');
+        });
+      });
+
+      /* ---------------------------------------------------------------
+         8. MASTER CONTINUOUS ANIMATION LOOP (Never Pauses on Touch)
+         --------------------------------------------------------------- */
+      const wtFps = document.getElementById('wt-fps');
+      const wtAngles = document.getElementById('wt-angles');
+      let t = 0, lastNow = performance.now(), frames = 0, fpsTimer = 0;
+
+      function animate(now) {
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        t += dt;
+
+        frames++; fpsTimer += dt;
+        if (fpsTimer >= 0.5) {
+          wtFps.textContent = `${Math.round(frames / fpsTimer)} FPS`;
+          frames = 0; fpsTimer = 0;
+        }
+
+        const styles = getComputedStyle(htmlEl);
+        const aero = styles.getPropertyValue('--aero').trim();
+        const turbine = styles.getPropertyValue('--turbine').trim();
+
+        // 1. Render 3D Wind-Tunnel & Delta-Wing Rig
+        wtRotY += dt * 0.28 + wtVelY;
+        wtRotX += Math.sin(t * 0.5) * dt * 0.06 + wtVelX;
+        wtVelX *= 0.92; wtVelY *= 0.92;
+
+        wtCtx.clearRect(0, 0, wtw, wth);
+        const wScale = Math.min(wtw, wth) * 0.42;
+
+        // Flowing 3D aerodynamic streamlines
+        wtCtx.lineWidth = 1.4;
+        streams.forEach(s => {
+          s.z -= dt * (1.2 + machSpeed * 0.85);
+          if (s.z < -1.8) {
+            s.z = 1.8;
+            s.x = (Math.random() - 0.5) * 3.0;
+            s.y = (Math.random() - 0.5) * 1.2;
+          }
+          const p1 = proj(s.x, s.y, s.z, wtRotX, wtRotY, wtw * 0.5, wth * 0.5, wScale);
+          const p2 = proj(s.x, s.y, s.z + s.len * (0.6 + machSpeed * 0.25), wtRotX, wtRotY, wtw * 0.5, wth * 0.5, wScale);
+          wtCtx.beginPath();
+          wtCtx.moveTo(p1.px, p1.py);
+          wtCtx.lineTo(p2.px, p2.py);
+          wtCtx.strokeStyle = Math.abs(s.x) < 0.7 ? turbine : aero;
+          wtCtx.globalAlpha = 0.42 * p1.depth;
+          wtCtx.stroke();
+        });
+        wtCtx.globalAlpha = 1;
+
+        // 3D wireframe delta-wing
+        wtCtx.beginPath();
+        wingEdges.forEach(([i, j]) => {
+          const a = proj(wingVerts[i][0], wingVerts[i][1], wingVerts[i][2], wtRotX, wtRotY, wtw * 0.5, wth * 0.5, wScale);
+          const b = proj(wingVerts[j][0], wingVerts[j][1], wingVerts[j][2], wtRotX, wtRotY, wtw * 0.5, wth * 0.5, wScale);
+          wtCtx.moveTo(a.px, a.py);
+          wtCtx.lineTo(b.px, b.py);
+        });
+        wtCtx.strokeStyle = aero;
+        wtCtx.lineWidth = 2.2;
+        wtCtx.stroke();
+
+        const yaw = Math.round(((wtRotY * 180 / Math.PI) % 360 + 360) % 360);
+        const pch = Math.round(((wtRotX * 180 / Math.PI) % 360 + 360) % 360);
+        wtAngles.textContent = `YAW ${String(yaw).padStart(3, '0')}° · PITCH ${String(pch).padStart(3, '0')}°`;
+
+        // 2. Render 3D Turbine Engine Viewer
+        tRotY += dt * 0.22 + tVelY;
+        tRotX += tVelX;
+        tVelX *= 0.92; tVelY *= 0.92;
+
+        tCtx.clearRect(0, 0, tw, th);
+        const tScale = Math.min(tw, th) * 0.38;
+        const stages = 5;
+        for (let s = 0; s < stages; s++) {
+          const zPos = (s - (stages - 1) / 2) * (0.28 + explodePct * 0.52);
+          const ringR = 0.95 - s * 0.08;
+          // Compressor ring
+          tCtx.beginPath();
+          for (let i = 0; i <= 36; i++) {
+            const a = (i / 36) * Math.PI * 2;
+            const pt = proj(Math.cos(a) * ringR, Math.sin(a) * ringR, zPos, tRotX, tRotY, tw * 0.5, th * 0.5, tScale);
+            i === 0 ? tCtx.moveTo(pt.px, pt.py) : tCtx.lineTo(pt.px, pt.py);
+          }
+          tCtx.strokeStyle = s === stages - 1 ? turbine : aero;
+          tCtx.lineWidth = 2;
+          tCtx.stroke();
+
+          // Rotating turbine blades
+          const blades = 10;
+          for (let b = 0; b < blades; b++) {
+            const ba = (b / blades) * Math.PI * 2 + t * 2.2 * rpmMult * (s % 2 === 0 ? 1 : -1);
+            const p0 = proj(0, 0, zPos, tRotX, tRotY, tw * 0.5, th * 0.5, tScale);
+            const p1 = proj(Math.cos(ba) * ringR, Math.sin(ba) * ringR, zPos, tRotX, tRotY, tw * 0.5, th * 0.5, tScale);
+            tCtx.beginPath();
+            tCtx.moveTo(p0.px, p0.py);
+            tCtx.lineTo(p1.px, p1.py);
+            tCtx.strokeStyle = s === stages - 1 ? turbine : aero;
+            tCtx.globalAlpha = 0.65;
+            tCtx.lineWidth = 1.4;
+            tCtx.stroke();
+          }
+          tCtx.globalAlpha = 1;
+        }
+        // Afterburner core glow
+        const core = proj(0, 0, 0.8 + explodePct * 0.6, tRotX, tRotY, tw * 0.5, th * 0.5, tScale);
+        const cg = tCtx.createRadialGradient(core.px, core.py, 4, core.px, core.py, 48 * burnGlow);
+        cg.addColorStop(0, 'rgba(255, 77, 0, 0.85)');
+        cg.addColorStop(1, 'rgba(255, 77, 0, 0)');
+        tCtx.beginPath();
+        tCtx.arc(core.px, core.py, 48 * burnGlow, 0, Math.PI * 2);
+        tCtx.fillStyle = cg;
+        tCtx.fill();
+
+        // 3. Render Telemetry Radar Sweep
+        rCtx.clearRect(0, 0, rw, rh);
+        const rcx = rw * 0.5, rcy = rh * 0.5, rr = Math.min(rw, rh) * 0.45;
+        rCtx.strokeStyle = 'rgba(0, 102, 255, 0.25)';
+        rCtx.lineWidth = 1;
+        for (let k = 1; k <= 3; k++) {
+          rCtx.beginPath(); rCtx.arc(rcx, rcy, (rr / 3) * k, 0, Math.PI * 2); rCtx.stroke();
+        }
+        const sweepA = t * 1.8;
+        rCtx.beginPath();
+        rCtx.moveTo(rcx, rcy);
+        rCtx.arc(rcx, rcy, rr, sweepA - 0.55, sweepA);
+        rCtx.closePath();
+        rCtx.fillStyle = 'rgba(0, 102, 255, 0.22)';
+        rCtx.fill();
+
+        // Targets
+        [[0.45, -0.35], [-0.55, 0.2], [0.22, 0.6], [-0.25, -0.5]].forEach(([tx, ty]) => {
+          rCtx.beginPath();
+          rCtx.arc(rcx + tx * rr, rcy + ty * rr, 4, 0, Math.PI * 2);
+          rCtx.fillStyle = turbine;
+          rCtx.fill();
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        lastNow = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
